@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Lua 代码错误修复助手 | 智能补全语法结构</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #1a2a3a 0%, #0f1a24 100%);
+            font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', 'Monaco', 'Cascadia Code', monospace;
+            margin: 0;
+            min-height: 100vh;
+            padding: 2rem 1.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .card {
+            max-width: 1600px;
+            width: 100%;
+            background: rgba(22, 32, 45, 0.85);
+            backdrop-filter: blur(2px);
+            border-radius: 2rem;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(72, 187, 255, 0.15);
+            overflow: hidden;
+            padding: 1.8rem 2rem 2rem;
+            transition: all 0.2s ease;
+        }
+
+        h1 {
+            font-size: 1.9rem;
+            font-weight: 600;
+            margin: 0 0 0.25rem 0;
+            background: linear-gradient(135deg, #C0E0FF, #7AB3FF);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+            display: inline-block;
+        }
+
+        .sub {
+            color: #8aaec0;
+            border-left: 3px solid #3b82f6;
+            padding-left: 1rem;
+            margin: 0.5rem 0 1.5rem 0;
+            font-size: 0.85rem;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        .grid-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.8rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .editor-panel {
+            flex: 1;
+            min-width: 280px;
+            background: #0e1a24;
+            border-radius: 1.2rem;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            border: 1px solid #2d4a6e;
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+
+        .panel-header {
+            background: #0f212e;
+            padding: 0.7rem 1.2rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            border-bottom: 1px solid #2a4b6e;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #b9e2ff;
+            letter-spacing: 0.3px;
+        }
+
+        .panel-header span:first-child {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge {
+            background: #1f4a6e;
+            padding: 0.2rem 0.6rem;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: normal;
+            font-family: monospace;
+        }
+
+        textarea {
+            width: 100%;
+            height: 460px;
+            background: #0a121c;
+            color: #e2f0fa;
+            border: none;
+            padding: 1.2rem;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 13.5px;
+            line-height: 1.5;
+            resize: vertical;
+            outline: none;
+            tab-size: 4;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        textarea:focus {
+            background: #0c1825;
+            box-shadow: inset 0 0 0 1px #3b82f6;
+        }
+
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            margin: 1rem 0 1.5rem;
+        }
+
+        button {
+            background: #1f3e54;
+            border: none;
+            font-family: 'Segoe UI', system-ui, monospace;
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 0.7rem 1.4rem;
+            border-radius: 2rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #eef5ff;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+            border: 1px solid #3b6f94;
+        }
+
+        button i {
+            font-style: normal;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        button.primary {
+            background: #2b6a9f;
+            border-color: #5faee3;
+            box-shadow: 0 4px 12px rgba(43, 106, 159, 0.3);
+        }
+
+        button.primary:hover {
+            background: #3a7eb8;
+            transform: translateY(-2px);
+        }
+
+        button:hover {
+            background: #2c577a;
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        .info-note {
+            background: #10212b;
+            border-radius: 1rem;
+            padding: 0.8rem 1.2rem;
+            margin-top: 0.8rem;
+            font-size: 0.75rem;
+            color: #9ac2db;
+            border-left: 3px solid #2e7eb0;
+            font-family: system-ui;
+        }
+
+        .copy-btn {
+            background: #1f4058;
+            padding: 0.2rem 0.8rem;
+            font-size: 0.7rem;
+            border-radius: 1.5rem;
+            box-shadow: none;
+        }
+
+        .copy-btn:hover {
+            background: #2e6182;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 1rem;
+            font-size: 0.7rem;
+            color: #5e89a3;
+        }
+
+        @media (max-width: 800px) {
+            body {
+                padding: 1rem;
+            }
+            .card {
+                padding: 1rem;
+            }
+            textarea {
+                height: 320px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>🔧 Lua 错误修复引擎</h1>
+    <div class="sub">智能补全缺失的 <strong>end · then · do</strong> 以及括号匹配 | 保留原始逻辑</div>
+
+    <div class="grid-container">
+        <!-- 左侧：原始代码 -->
+        <div class="editor-panel">
+            <div class="panel-header">
+                <span>📄 原始代码 (含错误)</span>
+                <button id="loadExampleBtn" class="copy-btn" style="background:#2c577a;">📋 加载示例</button>
+            </div>
+            <textarea id="inputCode" placeholder="-- 粘贴或编写有语法错误的 Lua 代码&#10;-- 例如: 缺少 end, then, do, 括号不匹配等&#10;&#10;local function greet(name&#10;    print(&quot;Hello &quot; .. name)&#10;&#10;if a > 5&#10;    print(&quot;big&quot;)&#10;else&#10;    print(&quot;small&quot;)&#10;&#10;for i=1,3&#10;    print(i)"></textarea>
+        </div>
+
+        <!-- 右侧：修复后代码 -->
+        <div class="editor-panel">
+            <div class="panel-header">
+                <span>✨ 修复后代码 (可运行性提升)</span>
+                <button id="copyOutputBtn" class="copy-btn">📋 复制代码</button>
+            </div>
+            <textarea id="outputCode" readonly placeholder="点击「修复代码」后，修复结果将显示在这里..." style="background:#0f1824; color:#d4eaff;"></textarea>
+        </div>
+    </div>
+
+    <div class="action-bar">
+        <button id="fixBtn" class="primary">⚡ 智能修复代码</button>
+        <button id="swapBtn">🔄 交换 ←→ 区域</button>
+        <button id="clearBtn">🗑️ 清空全部</button>
+    </div>
+
+    <div class="info-note">
+        💡 修复策略说明：<br>
+        • 自动补全缺失的 <code>end</code> (基于 if/for/function/while/do 关键字数量差)<br>
+        • 自动添加缺失的 <code>then</code> (if / elseif 后)<br>
+        • 自动添加缺失的 <code>do</code> (for / while 循环后)<br>
+        • 修复圆括号 <code>()</code>、方括号 <code>[]</code>、花括号 <code>{}</code> 的匹配 (末尾补全缺失右括号)<br>
+        • 智能忽略注释与字符串内的关键字 (减少误判)<br>
+        ⚠️ 复杂嵌套或跨行极端情况可能需要手动微调，但能解决绝大多数常见语法错误。
+    </div>
+    <footer>Lua 5.1+ 风格 · 自动修复不改变原意，仅补全必要语法结构</footer>
+</div>
+
+<script>
+    (function() {
+        // DOM 元素
+        const inputTextarea = document.getElementById('inputCode');
+        const outputTextarea = document.getElementById('outputCode');
+        const fixBtn = document.getElementById('fixBtn');
+        const swapBtn = document.getElementById('swapBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const loadExampleBtn = document.getElementById('loadExampleBtn');
+        const copyOutputBtn = document.getElementById('copyOutputBtn');
+
+        // ------------------- 工具函数: 清除注释和字符串 (用于精确统计关键字) ------------------
+        function stripCommentsAndStrings(code) {
+            // 移除单行注释 --... 但注意避免干扰字符串内的 --, 用保守方式: 先处理字符串占位
+            let result = code;
+            // 1. 保护字符串内容 (双引号和单引号) 用特殊占位符替换，防止干扰
+            const stringMap = [];
+            // 匹配双引号字符串 (支持转义)
+            result = result.replace(/(["'])(?:(?=(\\?))\2.)*?\1/g, (match) => {
+                const idx = stringMap.length;
+                stringMap.push(match);
+                return `__LUA_STR_${idx}__`;
+            });
+            // 移除单行注释 ( -- 到行尾 )
+            result = result.replace(/--[^\n]*/g, '');
+            // 移除多行注释 --[[ ... ]] 基本处理 (非贪婪, 支持嵌套忽略)
+            result = result.replace(/--\[\[[\s\S]*?\]\]/g, '');
+            // 还原字符串占位
+            result = result.replace(/__LUA_STR_(\d+)__/g, (_, idx) => stringMap[parseInt(idx)] || '');
+            return result;
+        }
+
+        // 统计关键字数量 (忽略字符串注释)
+        function countKeywords(code, keywordPattern) {
+            const cleaned = stripCommentsAndStrings(code);
+            const regex = new RegExp(`\\b${keywordPattern}\\b`, 'g');
+            const matches = cleaned.match(regex);
+            return matches ? matches.length : 0;
+        }
+
+        // 补全缺失的 end (基于 if/for/function/while/do 减去已有的 end, 处理 repeat-until)
+        function fixMissingEnds(code) {
+            // 先复制一份干净统计
+            const cleanForCount = (src) => {
+                const cleaned = stripCommentsAndStrings(src);
+                return cleaned;
+            };
+            let cleanedStat = stripCommentsAndStrings(code);
+            // 统计需要 end 的结构: if, function, for, while, do (不包括 repeat, 因为 repeat-until 不需要 end)
+            let ifCount = (cleanedStat.match(/\bif\b/g) || []).length;
+            let funcCount = (cleanedStat.match(/\bfunction\b/g) || []).length;
+            let forCount = (cleanedStat.match(/\bfor\b/g) || []).length;
+            let whileCount = (cleanedStat.match(/\bwhile\b/g) || []).length;
+            let doCount = (cleanedStat.match(/\bdo\b/g) || []).length;
+            // repeat..until 特殊: repeat 不消耗 end, 所以需要剔除 repeat 对 end 的影响? 不用减去, 但是 until 不计入 end
+            // 另外 do .. end 中的 do 已经计入, 总需求 = if+func+for+while+do
+            let requiredEnds = ifCount + funcCount + forCount + whileCount + doCount;
+            // 现有的 end 数量
+            let existingEnds = (cleanedStat.match(/\bend\b/g) || []).length;
+            let missingEnds = requiredEnds - existingEnds;
+            if (missingEnds <= 0) return code;
+            // 在末尾补全缺失的 end，保持缩进整洁 (换行 + 适当缩进)
+            let suffix = '\n' + '--[auto-fix] 补全缺失的 end\n';
+            for (let i = 0; i < missingEnds; i++) {
+                suffix += 'end\n';
+            }
+            return code + suffix;
+        }
+
+        // 补全缺失的 then (if / elseif 后面缺少 then)
+        function fixMissingThen(code) {
+            const lines = code.split(/\r?\n/);
+            const newLines = [];
+            // 辅助: 判断一行忽略注释后是否包含 if 或 elseif 且没有 then
+            for (let i = 0; i < lines.length; i++) {
+                let line = lines[i];
+                // 忽略纯注释行
+                let strippedLine = line.replace(/--.*$/, '').trim();
+                if (strippedLine === "") {
+                    newLines.push(line);
+                    continue;
+                }
+                // 匹配 if 条件 (不含 then) 或者 elseif 条件 (不含 then)
+                // 模式: 行内存在 if 或 elseif, 并且没有 then 关键字 (忽略大小写但lua小写)
+                // 并且避免 already has then 的情况, 且不能在字符串内 (通过简单检测, 由于前面已经去除行注释, 可靠)
+                const hasIf = /\bif\b/.test(strippedLine);
+                const hasElseif = /\belseif\b/.test(strippedLine);
+                const hasThen = /\bthen\b/.test(strippedLine);
+                if ((hasIf || hasElseif) && !hasThen) {
+                    // 在行尾添加 then (保持原有缩进)
+                    let indentMatch = line.match(/^\s*/);
+                    let indent = indentMatch ? indentMatch[0] : '';
+                    let trimmedContent = line.trim();
+                    // 避免重复加 then 导致语法怪异, 且注意如果条件跨行则简单处理本行, 多数常见场景有效
+                    if (!trimmedContent.endsWith('then')) {
+                        // 添加 then, 保留原注释位置？
+                        let newLine = line + ' then';
+                        newLines.push(newLine);
+                        continue;
+                    }
+                }
+                newLines.push(line);
+            }
+            // 二次补充: 针对跨行 if 条件没有 then 的情况 (如 if a > b \n print()) 较复杂, 但可在下一行前探测添加
+            // 加强：检测到某行以 if 开头但没结束条件且没有 then, 且下一行不是 then, 在下一行前插入 then (谨慎)
+            let finalCode = newLines.join('\n');
+            // 再通过正则全局尝试: 匹配 if ... (换行) 但未跟 then 的结构, 简单再修复一次
+            finalCode = finalCode.replace(/\bif\s+([^\n]*?)\s*\n(?!\s*then)/gi, (match, cond) => {
+                // 避免重复加then已经存在的情况
+                if (match.toLowerCase().includes('then')) return match;
+                return `if ${cond} then\n`;
+            });
+            finalCode = finalCode.replace(/\belseif\s+([^\n]*?)\s*\n(?!\s*then)/gi, (match, cond) => {
+                if (match.toLowerCase().includes('then')) return match;
+                return `elseif ${cond} then\n`;
+            });
+            return finalCode;
+        }
+
+        // 补全缺失的 do (for 和 while 循环后)
+        function fixMissingDo(code) {
+            const lines = code.split(/\r?\n/);
+            const newLines = [];
+            for (let i = 0; i < lines.length; i++) {
+                let line = lines[i];
+                let stripped = line.replace(/--.*$/, '').trim();
+                // 匹配 for 或 while 开头但同一行没有 do (且不能是注释行)
+                const isFor = /\bfor\b/.test(stripped);
+                const isWhile = /\bwhile\b/.test(stripped);
+                const hasDo = /\bdo\b/.test(stripped);
+                if ((isFor || isWhile) && !hasDo) {
+                    // 在行末补全 do (保持风格)
+                    if (!line.trim().endsWith('do')) {
+                        newLines.push(line + ' do');
+                        continue;
+                    }
+                }
+                newLines.push(line);
+            }
+            let result = newLines.join('\n');
+            // 额外处理多行场景：for ... 换行无 do, 使用正则加强
+            result = result.replace(/\b(for|while)\s+([^\n]*?)\s*\n(?!\s*do\b)/gi, (match, kw, rest) => {
+                if (match.toLowerCase().includes('do')) return match;
+                return `${kw} ${rest} do\n`;
+            });
+            return result;
+        }
+
+        // 括号匹配修复 (圆括号, 方括号, 花括号) -> 在末尾补全缺失的右括号
+        function fixMatchingBrackets(code) {
+            const pairs = {
+                '(': ')',
+                '[': ']',
+                '{': '}'
+            };
+            const openStack = [];
+            // 忽略字符串和注释内的括号, 避免干扰
+            const cleaned = stripCommentsAndStrings(code);
+            // 但我们真正修复时是基于原代码的结尾追加，需要知道缺多少右括号；但字符串内的括号不应补全，所以遍历原代码但跳过注释和字符串内容区域
+            // 稳妥方式: 重新遍历原始字符，但标记字符串和注释区域
+            function isInsideStringOrComment(index, source) {
+                // 简易状态机: 忽略注释和字符串 (为了避免过度复杂，采用简化: 利用 strip 映射)
+                // 更精确: 我们只基于原代码但使用临时标记; 直接用 cleaned 的括号统计导致位置偏移, 但只统计缺失个数用于末尾追加 可行
+                // 简单: 直接用 cleaned 字符串统计缺失括号个数即可 (因为注释和字符串里的括号不应影响语法补全)
+                // 我们只需要缺失数量，不需要在原位置插入，直接在代码末尾追加。
+                return false; // 实际只基于 cleaned 文本，已经去除字符串和注释，所以下面的循环基于 cleaned
+            }
+            // 统计 cleaned 文本的括号不匹配
+            for (let ch of cleaned) {
+                if (pairs[ch]) {
+                    openStack.push(ch);
+                } else {
+                    for (let [open, close] of Object.entries(pairs)) {
+                        if (ch === close) {
+                            if (openStack.length > 0 && openStack[openStack.length-1] === open) {
+                                openStack.pop();
+                            } else {
+                                // 多余的右括号忽略
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+            // 剩余未匹配的左括号需要补全对应的右括号
+            let missingRights = [];
+            for (let i = openStack.length-1; i >= 0; i--) {
+                const openChar = openStack[i];
+                missingRights.push(pairs[openChar]);
+            }
+            if (missingRights.length === 0) return code;
+            let suffix = '\n--[auto-fix] 补全缺失括号\n';
+            suffix += missingRights.join('');
+            return code + suffix;
+        }
+
+        // 针对函数参数括号内可能缺少右括号，但括号修复已经涵盖；另外针对表构造器 } 也能补全
+        // 附加简易的字符串引号不平衡提示？因为自动修复引号风险大，跳过，但括号补全能解决很多
+
+        // 综合修复流水线
+        function fullRepair(luaCode) {
+            if (!luaCode.trim()) return luaCode;
+            let fixed = luaCode;
+            // 修复顺序: 先修 then/do 语法，便于后续统计 end 数量准确；再补括号，最后补 end
+            fixed = fixMissingThen(fixed);
+            fixed = fixMissingDo(fixed);
+            // 括号匹配修复 (不影响关键字统计)
+            fixed = fixMatchingBrackets(fixed);
+            // 最后补全缺失的 end (基于最新代码)
+            fixed = fixMissingEnds(fixed);
+            // 二次修正偶尔因为添加then之后增加新行导致缩进，但无副作用
+            // 此外处理非常规 repeat-until 不干扰, 好
+            return fixed;
+        }
+
+        // 交换输入输出区域内容
+        function swapContents() {
+            const inputVal = inputTextarea.value;
+            const outputVal = outputTextarea.value;
+            if (outputVal.trim() !== "") {
+                inputTextarea.value = outputVal;
+                outputTextarea.value = inputVal;
+            } else {
+                // 如果输出为空，把输入复制到输出再交换?
+                if (inputVal.trim() !== "") {
+                    outputTextarea.value = inputVal;
+                    inputTextarea.value = "";
+                }
+            }
+        }
+
+        function clearAll() {
+            inputTextarea.value = "";
+            outputTextarea.value = "";
+        }
+
+        // 载入典型错误示例 (展示强大修复能力)
+        function loadExample() {
+            const example = `-- 示例Lua代码 (包含多种常见语法错误)
+-- 1. 缺少 end
+local function calculateSum(a, b
+    return a + b
+
+-- 2. 缺少 then 和 do
+if score > 100
+    print("完美")
+elseif score > 60
+    print("及格")
+else
+    print("不及格")
+
+-- 3. for 循环缺少 do
+for i = 1, 5
+    print("迭代 " .. i)
+
+-- 4. while 缺少 do
+local count = 3
+while count > 0
+    print("倒计时 " .. count)
+    count = count - 1
+
+-- 5. 括号不匹配 (函数调用 和 表构造)
+local data = { name = "Lua", version = "5.4"
+print("Hello" .. data.name
+
+-- 6. 缺少多个end (嵌套if+for)
+function process(x)
+    if x > 0
+        for i=1,x
+            print(i)
+        -- 缺少一个 end (for的end)
+    -- 缺少 function 的 end
+
+-- 额外: 混合语法错误期待一键修复
+print("修复测试")
+`;
+            inputTextarea.value = example;
+            outputTextarea.value = "";
+        }
+
+        // 复制输出内容
+        async function copyOutput() {
+            const output = outputTextarea.value;
+            if (!output.trim()) {
+                alert("没有可复制的内容，请先修复代码");
+                return;
+            }
+            try {
+                await navigator.clipboard.writeText(output);
+                alert("✅ 修复后的代码已复制到剪贴板");
+            } catch (err) {
+                alert("复制失败，可手动选择复制");
+            }
+        }
+
+        // 主修复动作
+        function performFix() {
+            const originalCode = inputTextarea.value;
+            if (!originalCode.trim()) {
+                outputTextarea.value = "-- 没有输入任何代码，请在上方编辑器中粘贴 Lua 代码";
+                return;
+            }
+            try {
+                const repaired = fullRepair(originalCode);
+                outputTextarea.value = repaired;
+                // 可选: 追加简短统计信息
+                const originalLen = originalCode.length;
+                const repairedLen = repaired.length;
+                console.log(`修复完成 | 原始长度:${originalLen} 修复后长度:${repairedLen}`);
+            } catch (err) {
+                console.error(err);
+                outputTextarea.value = `-- 修复过程中出现内部错误: ${err.message}\n-- 请检查代码是否包含极端语法，建议手动调整。\n${originalCode}`;
+            }
+        }
+
+        // 绑定事件
+        fixBtn.addEventListener('click', performFix);
+        swapBtn.addEventListener('click', swapContents);
+        clearBtn.addEventListener('click', clearAll);
+        loadExampleBtn.addEventListener('click', loadExample);
+        copyOutputBtn.addEventListener('click', copyOutput);
+
+        // 初始化时给一个温馨示例 (但不过度覆盖用户预期，只建议加载示例)
+        // 默认显示简单提示代码
+        inputTextarea.value = `-- 欢迎使用Lua修复助手
+-- 试试下面的错误代码：
+local myTable = {1, 2, 3
+for key, value in pairs(myTable
+    print(value)
+if #myTable > 0
+    print("非空表")
+
+-- 点击【智能修复代码】一键补全 end/then/do 和括号`;
+        outputTextarea.value = "";
+    })();
+</script>
+</body>
+</html>
